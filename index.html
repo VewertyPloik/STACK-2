@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>STACK 2</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Base Styles & SOLID Forest Green Background */
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body { 
+            overflow: hidden; 
+            background: #1b4d2e;
+            color: white; 
+            touch-action: none; 
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        #game-container { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; }
+        
+        /* Advanced UI Layer Animations */
+        .ui-layer { 
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 10; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            pointer-events: none; 
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            opacity: 0;
+            transform: scale(1.1); 
+            visibility: hidden;
+        }
+        .active-ui { 
+            pointer-events: auto; 
+            opacity: 1;
+            transform: scale(1);
+            visibility: visible;
+        }
+        .hidden { display: none !important; }
+        
+        /* Typography & Buttons */
+        h1 { 
+            font-family: 'Orbitron', sans-serif;
+            font-size: 4rem; 
+            text-transform: uppercase; 
+            letter-spacing: 6px; 
+            text-shadow: 0 0 30px #0ff, 0 0 15px #0ff; 
+            margin-bottom: 30px; 
+            text-align: center; 
+            line-height: 1;
+        }
+        h2 { 
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.2rem; 
+            margin-bottom: 15px; 
+            text-align: center; 
+            color: #0ff; 
+            text-shadow: 0 0 15px #0ff;
+        }
+        
+        .btn { 
+            background: linear-gradient(45deg, rgba(0,0,0,0.6) 0%, rgba(20,0,30,0.6) 100%); 
+            border: 2px solid #0ff; 
+            color: #0ff; 
+            padding: 15px 40px; 
+            font-size: 1.3rem; 
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase; 
+            letter-spacing: 2px; 
+            cursor: pointer; 
+            margin: 12px; 
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); 
+            box-shadow: 0 0 15px inset #0ff, 0 0 5px rgba(0,255,255,0.5); 
+            text-shadow: 0 0 8px #0ff; 
+            border-radius: 8px;
+            min-width: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 300%; height: 300%;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.2) 10%, transparent 60%);
+            transform: translate(-50%, -50%) scale(0);
+            transition: transform 0.5s ease;
+            pointer-events: none;
+        }
+        .btn:hover::before { transform: translate(-50%, -50%) scale(1); }
+        .btn:hover { 
+            background: linear-gradient(45deg, #0ff 0%, #00ccff 100%); 
+            color: #000; 
+            box-shadow: 0 0 30px #0ff, 0 0 15px #00ccff; 
+            transform: translateY(-4px) scale(1.03); 
+            text-shadow: none;
+        }
+        .btn:active { transform: scale(0.95); }
+        
+        .yt-btn { 
+            border-color: #ff5500; 
+            color: #ff5500; 
+            box-shadow: 0 0 15px inset #ff5500, 0 0 5px rgba(255,85,0,0.5); 
+            text-shadow: 0 0 8px #ff5500; 
+        }
+        .yt-btn:hover { 
+            background: linear-gradient(45deg, #ff5500 0%, #ff0055 100%); 
+            color: #fff; 
+            box-shadow: 0 0 30px #ff5500, 0 0 15px #ff0055; 
+        }
+
+        /* Fixed HUD Layout */
+        #game-hud {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 5;
+            pointer-events: none;
+        }
+        .stats-box { 
+            position: absolute;
+            background: rgba(0, 0, 0, 0.5); 
+            border: 1px solid #0ff; 
+            padding: 10px 18px; 
+            border-radius: 6px; 
+            text-shadow: 0 0 8px #0ff; 
+            color: #fff; 
+            font-weight: bold; 
+            font-size: 1.1rem; 
+            font-family: 'Orbitron', sans-serif;
+            box-shadow: 0 0 10px rgba(0,255,255,0.2);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+        }
+        #box-coins { top: 20px; left: 20px; }
+        #box-best { top: 20px; right: 20px; color: #0ff;} 
+        
+        #hud-score { 
+            font-family: 'Orbitron', sans-serif;
+            font-size: 6rem; 
+            position: absolute; 
+            top: 20px; 
+            left: 50%; 
+            transform: translateX(-50%); 
+            text-shadow: 0 0 30px white, 0 0 15px white; 
+            color: white;
+            transition: transform 0.1s ease-out;
+            line-height: 1;
+            margin: 0;
+        }
+        .score-pulse { transform: translateX(-50%) scale(1.15) !important; text-shadow: 0 0 40px #0ff, 0 0 20px #0ff; color: #0ff !important; }
+
+        /* Custom SVG Coin Logo Styling */
+        .neon-coin {
+            width: 1.4em;
+            height: 1.4em;
+            vertical-align: middle;
+            filter: drop-shadow(0 0 4px #0ff);
+            margin: 0 6px;
+            display: inline-block;
+        }
+
+        /* Shop Elements */
+        .shop-items { display: flex; gap: 25px; margin-bottom: 35px; text-align: center; flex-wrap: wrap; justify-content: center; }
+        .shop-item-wrapper { display: flex; flex-direction: column; align-items: center; min-width: 90px; }
+        .shop-price { margin-bottom: 10px; font-weight: bold; color: #fff; text-shadow: 0 0 8px #0ff; font-size: 1rem; font-family: 'Orbitron', sans-serif; display: flex; align-items: center; justify-content: center; }
+        .shop-item { 
+            width: 70px; height: 70px; 
+            border: 4px solid #fff; 
+            cursor: pointer; 
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            border-radius: 8px; 
+            position: relative;
+            overflow: hidden;
+        }
+        .shop-item:hover { transform: scale(1.2) translateY(-5px); box-shadow: 0 0 30px rgba(255,255,255,0.8); }
+        .shop-item::after {
+            content: 'EQUIPPED';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            background: rgba(255, 255, 255, 0.9);
+            color: black;
+            font-size: 0.65rem;
+            font-weight: bold;
+            font-family: 'Orbitron', sans-serif;
+            padding: 4px 0;
+            transform: translateY(100%);
+            transition: transform 0.3s ease-out;
+        }
+        .shop-item.selected { border-color: #fff; box-shadow: 0 0 25px #fff; transform: scale(1.1); }
+        .shop-item.selected::after { transform: translateY(0); }
+        .locked-item { opacity: 0.4; border-color: #ff5500; }
+        .locked-item:hover { transform: scale(1.05); box-shadow: 0 0 15px rgba(255,85,0,0.5); }
+
+        /* Gift Animation */
+        #gift-box-container { position: relative; margin: 25px 0 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: auto; min-height: 140px; }
+        .gift-wrapper { position: relative; width: 90px; height: 90px; cursor: pointer; transition: transform 0.3s ease-in-out; perspective: 500px; }
+        .gift-box-base { position: absolute; bottom: 0; left: 5px; width: 80px; height: 60px; background: linear-gradient(45deg, #00ff55, #0055ff); border: 2px solid #fff; box-shadow: 0 0 25px #00ff55; border-radius: 4px; }
+        .gift-lid { position: absolute; top: 10px; left: 0; width: 90px; height: 20px; background: linear-gradient(45deg, #00ff55, #0055ff); border: 2px solid #fff; z-index: 2; box-shadow: 0 5px 8px rgba(0,0,0,0.4); transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.8s; transform-origin: bottom center; border-radius: 4px; }
+        .gift-ribbon-v { position: absolute; top: 0; left: 39px; width: 12px; height: 100%; background: #fff; z-index: 3; }
+        .gift-ribbon-h { position: absolute; top: 25px; left: 0; width: 100%; height: 12px; background: #fff; z-index: 1; }
+        
+        /* The Bow / Handle */
+        .gift-bow { 
+            position: absolute; top: -8px; left: 30px; width: 30px; height: 18px; 
+            border: 3px solid #fff; border-bottom: none; border-radius: 50% 50% 0 0; z-index: 4; 
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.8s;
+            transform-origin: bottom center;
+        }
+        
+        .shake { animation: shake 0.5s infinite alternate; }
+        .open-anim .gift-lid { transform: rotateX(80deg) translateZ(40px) translateY(-50px); opacity: 0; }
+        .open-anim .gift-bow { transform: translateY(-50px) scale(0.5); opacity: 0; }
+        .open-anim .gift-box-base { animation: popFade 0.8s forwards; }
+        
+        #gift-timer { margin-top: 15px; font-family: 'Orbitron', sans-serif; font-size: 1.2rem; color: #0ff; text-shadow: 0 0 8px #0ff; }
+        
+        /* The Result Overlay */
+        #gift-result { 
+            position: absolute; top: 25px; font-family: 'Orbitron', sans-serif; font-size: 2rem; 
+            color: #fff; text-shadow: 0 0 15px #0ff; font-weight: bold; 
+            opacity: 0; transform: translateY(20px) scale(0.5); 
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            pointer-events: none; display: flex; align-items: center; justify-content: center; 
+        }
+        .show-result { opacity: 1 !important; transform: translateY(0) scale(1) !important; }
+
+        @keyframes shake { 0% { transform: rotate(0deg) scale(1); } 100% { transform: rotate(4deg) scale(1.05); } }
+        @keyframes popFade { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.2); opacity: 0.8; } 100% { transform: scale(0.8); opacity: 0; } }
+        
+        /* Overlays & Popups */
+        .screen-overlay { 
+            background: rgba(5, 5, 15, 0.7); 
+            backdrop-filter: blur(15px); 
+            width: 100%; height: 100%; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            padding: 20px;
+            pointer-events: auto;
+        }
+        .popup-box { 
+            background: linear-gradient(135deg, rgba(10,20,40,0.95) 0%, rgba(5,10,20,0.95) 100%); 
+            border: 2px solid #00ff55; 
+            padding: 40px; 
+            border-radius: 12px; 
+            text-align: center; 
+            box-shadow: 0 0 50px rgba(0, 255, 85, 0.3); 
+            max-width: 90%; 
+            transform: scale(0.9);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .active-ui .popup-box { transform: scale(1); }
+        
+        .yt-link { 
+            display: inline-block; margin: 25px 0; color: #ff5500; font-size: 1.6rem; 
+            text-decoration: none; font-weight: bold; text-shadow: 0 0 15px rgba(255,85,0,0.6); 
+            border-bottom: 3px solid #ff5500; padding-bottom: 5px; transition: all 0.3s; font-family: 'Orbitron', sans-serif;
+        }
+        .yt-link:hover { color: #fff; border-color: #fff; text-shadow: 0 0 25px #fff; transform: translateY(-2px); }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 3rem; }
+            h2 { font-size: 1.6rem; }
+            .btn { padding: 12px 25px; font-size: 1.1rem; min-width: 200px; }
+            #hud-score { font-size: 4rem; top: 70px; } 
+            .shop-item { width: 60px; height: 60px; }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="game-container"></div>
+
+    <div id="game-hud" class="ui-layer hidden">
+        <div id="box-coins" class="stats-box">
+            <svg class="neon-coin" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="12" cy="12" r="10" fill="rgba(0, 255, 255, 0.15)" stroke="#0ff" stroke-width="2"/>
+                <path d="M12 5 L16 12 L12 19 L8 12 Z" fill="none" stroke="#0ff" stroke-width="2" stroke-linejoin="round"/>
+                <circle cx="12" cy="12" r="2" fill="#0ff"/>
+            </svg>
+            <span id="hud-coins">0</span>
+        </div>
+        <div id="box-best" class="stats-box">Best: <span id="hud-best" style="margin-left: 5px; color: white;">0</span></div>
+        <div id="hud-score">0</div>
+    </div>
+
+    <div id="home-screen" class="ui-layer active-ui">
+        <div class="screen-overlay">
+            <h1>STACK 2</h1>
+            
+            <button class="btn" onclick="startGame()">Play Game</button>
+            <button class="btn" onclick="openShop()">Color Shop</button>
+            
+            <button class="btn yt-btn" onclick="openYtPopup()">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" style="margin-right: 10px;">
+                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                </svg>
+                YouTube
+            </button>
+            
+            <div id="gift-box-container">
+                <div id="gift-visual" class="gift-wrapper" onclick="claimGift()">
+                    <div class="gift-box-base">
+                        <div class="gift-ribbon-v"></div>
+                        <div class="gift-ribbon-h"></div>
+                    </div>
+                    <div class="gift-lid">
+                        <div class="gift-ribbon-v"></div>
+                    </div>
+                    <div class="gift-bow"></div>
+                </div>
+                <div id="gift-timer">Ready!</div>
+                <div id="gift-result"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="yt-popup" class="ui-layer hidden">
+        <div class="screen-overlay">
+            <div class="popup-box">
+                <h2 style="color: white;">Vewerty Ploik<br>YouTube Channel</h2>
+                <a href="https://www.youtube.com/@VewertyPloik" target="_blank" class="yt-link">Visit Channel</a>
+                <br>
+                <button class="btn" style="margin-top: 20px; border-color: #00ff55; color: #00ff55; box-shadow: 0 0 15px inset #00ff55;" onclick="closeYtPopup()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="shop-screen" class="ui-layer hidden">
+        <div class="screen-overlay">
+            <h2>Block Colors</h2>
+            <div style="margin-bottom: 25px; color: #0ff; font-family: 'Orbitron', sans-serif; display: flex; align-items: center; justify-content: center; font-size: 1.4rem;">
+                Your
+                <svg class="neon-coin" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="12" cy="12" r="10" fill="rgba(0, 255, 255, 0.15)" stroke="#0ff" stroke-width="2"/>
+                    <path d="M12 5 L16 12 L12 19 L8 12 Z" fill="none" stroke="#0ff" stroke-width="2" stroke-linejoin="round"/>
+                    <circle cx="12" cy="12" r="2" fill="#0ff"/>
+                </svg>
+                : <span id="shop-coins-display" style="margin-left: 8px; color: #fff; font-weight: bold;">0</span>
+            </div>
+            
+            <div class="shop-items">
+                <div class="shop-item-wrapper">
+                    <div class="shop-price">Owned</div>
+                    <div class="shop-item selected" data-id="0" style="background: #00ffff; box-shadow: 0 0 15px #00ffff;" onclick="buyOrSelectColor(0, 0, '#00ffff')"></div>
+                </div>
+                <div class="shop-item-wrapper">
+                    <div class="shop-price">50 <svg class="neon-coin" style="width: 1em; height: 1em;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="#0ff" stroke-width="2"/><path d="M12 5 L16 12 L12 19 L8 12 Z" fill="#0ff"/></svg></div>
+                    <div class="shop-item locked-item" data-id="1" style="background: #ff00ff; box-shadow: 0 0 15px #ff00ff;" onclick="buyOrSelectColor(1, 50, '#ff00ff')"></div>
+                </div>
+                <div class="shop-item-wrapper">
+                    <div class="shop-price">150 <svg class="neon-coin" style="width: 1em; height: 1em;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="#0ff" stroke-width="2"/><path d="M12 5 L16 12 L12 19 L8 12 Z" fill="#0ff"/></svg></div>
+                    <div class="shop-item locked-item" data-id="2" style="background: #ffff00; box-shadow: 0 0 15px #ffff00;" onclick="buyOrSelectColor(2, 150, '#ffff00')"></div>
+                </div>
+                <div class="shop-item-wrapper">
+                    <div class="shop-price">300 <svg class="neon-coin" style="width: 1em; height: 1em;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="#0ff" stroke-width="2"/><path d="M12 5 L16 12 L12 19 L8 12 Z" fill="#0ff"/></svg></div>
+                    <div class="shop-item locked-item" data-id="3" style="background: #00ff55; box-shadow: 0 0 15px #00ff55;" onclick="buyOrSelectColor(3, 300, '#00ff55')"></div>
+                </div>
+            </div>
+            
+            <p id="shop-msg" style="height: 25px; color: #ff5500; margin-bottom: 25px; font-weight: bold; font-family: 'Orbitron', sans-serif;"></p>
+            <button class="btn" onclick="closeShop()">Main Menu</button>
+        </div>
+    </div>
+
+    <div id="game-over-screen" class="ui-layer hidden">
+        <div class="screen-overlay">
+            <h1 style="color: #ff5500; text-shadow: 0 0 40px #ff5500;">SYSTEM FAILURE</h1>
+            <h2 style="color: white; text-shadow: none;">Final Stack: <span id="final-score" style="color: #0ff;">0</span></h2>
+            <button class="btn" onclick="resetGame()">Reboot Sequence</button>
+            <button class="btn" onclick="goToHome()">Main Menu</button>
+        </div>
+    </div>
+
+<script>
+    // --- Data & Storage ---
+    let userData = {
+        coins: parseInt(localStorage.getItem('stack2_coins')) || 0,
+        highScore: parseInt(localStorage.getItem('stack2_highscore')) || 0,
+        lastGiftTime: parseInt(localStorage.getItem('stack2_lastgift')) || 0,
+        unlockedColors: JSON.parse(localStorage.getItem('stack2_colors')) || [0],
+        currentColorId: parseInt(localStorage.getItem('stack2_currentcolor_id')) || 0,
+        currentColorHex: localStorage.getItem('stack2_currentcolor_hex') || '#00ffff'
+    };
+
+    // Reusable Custom Coin Graphic for Javascript injection
+    const coinSvgTemplate = `<svg class="neon-coin" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" fill="rgba(0, 255, 255, 0.15)" stroke="#0ff" stroke-width="2"/><path d="M12 5 L16 12 L12 19 L8 12 Z" fill="none" stroke="#0ff" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="2" fill="#0ff"/></svg>`;
+
+    function saveData() {
+        localStorage.setItem('stack2_coins', userData.coins);
+        localStorage.setItem('stack2_highscore', userData.highScore);
+        localStorage.setItem('stack2_lastgift', userData.lastGiftTime);
+        localStorage.setItem('stack2_colors', JSON.stringify(userData.unlockedColors));
+        localStorage.setItem('stack2_currentcolor_id', userData.currentColorId);
+        localStorage.setItem('stack2_currentcolor_hex', userData.currentColorHex);
+        updateHUD();
+        updateShopUI();
+    }
+
+    // --- UI Logic with Smooth Transitions ---
+    function updateHUD() {
+        document.getElementById('hud-coins').innerText = userData.coins;
+        document.getElementById('hud-best').innerText = userData.highScore;
+        document.getElementById('shop-coins-display').innerText = userData.coins;
+    }
+
+    function updateShopUI() {
+        const items = document.querySelectorAll('.shop-item');
+        items.forEach(item => {
+            const id = parseInt(item.getAttribute('data-id'));
+            if (userData.unlockedColors.includes(id)) {
+                item.classList.remove('locked-item');
+                item.previousElementSibling.innerHTML = "Owned";
+            }
+            if (id === userData.currentColorId) {
+                item.classList.add('selected');
+            } else {
+                item.classList.remove('selected');
+            }
+        });
+    }
+
+    function switchScreen(hideId, showId) {
+        if(hideId) {
+            const hideEl = document.getElementById(hideId);
+            hideEl.classList.remove('active-ui');
+            setTimeout(() => { if(!hideEl.classList.contains('active-ui')) hideEl.classList.add('hidden'); }, 500);
+        }
+        if(showId) {
+            const showEl = document.getElementById(showId);
+            showEl.classList.remove('hidden');
+            setTimeout(() => { showEl.classList.add('active-ui'); }, 10);
+        }
+    }
+
+    function openShop() { switchScreen('home-screen', 'shop-screen'); updateShopUI(); }
+    function closeShop() { switchScreen('shop-screen', 'home-screen'); document.getElementById('shop-msg').innerText = ""; }
+    function goToHome() { 
+        switchScreen('game-over-screen', 'home-screen'); 
+        document.getElementById('game-hud').classList.remove('active-ui'); 
+    }
+    function openYtPopup() { switchScreen(null, 'yt-popup'); }
+    function closeYtPopup() { 
+        document.getElementById('yt-popup').classList.remove('active-ui');
+        setTimeout(() => { document.getElementById('yt-popup').classList.add('hidden'); }, 500);
+    }
+
+    function buyOrSelectColor(id, cost, color) {
+        let msgBox = document.getElementById('shop-msg');
+        if (userData.unlockedColors.includes(id)) {
+            userData.currentColorId = id;
+            userData.currentColorHex = color;
+            saveData();
+            msgBox.innerText = "Color Equipped!";
+            msgBox.style.color = "#00ff55";
+            msgBox.style.textShadow = "0 0 10px #00ff55";
+        } else {
+            if (userData.coins >= cost) {
+                userData.coins -= cost;
+                userData.unlockedColors.push(id);
+                userData.currentColorId = id;
+                userData.currentColorHex = color;
+                saveData();
+                msgBox.innerText = "Purchased & Equipped!";
+                msgBox.style.color = "#00ff55";
+                msgBox.style.textShadow = "0 0 10px #00ff55";
+            } else {
+                msgBox.innerText = `Need ${cost - userData.coins} more coins!`;
+                msgBox.style.color = "#ff5500";
+                msgBox.style.textShadow = "0 0 10px #ff5500";
+            }
+        }
+    }
+
+    // --- Gift Logic ---
+    const GIFT_COOLDOWN = 3 * 60 * 60 * 1000;
+
+    function updateGiftTimer() {
+        const now = Date.now();
+        const timeSince = now - userData.lastGiftTime;
+        const visual = document.getElementById('gift-visual');
+        const timerText = document.getElementById('gift-timer');
+        
+        if (timeSince >= GIFT_COOLDOWN) {
+            timerText.innerText = "Tap to Claim!";
+            if(!visual.classList.contains('open-anim')) { visual.classList.add('shake'); }
+            visual.style.opacity = '1';
+        } else {
+            visual.classList.remove('shake');
+            visual.style.opacity = '0.6';
+            const remaining = GIFT_COOLDOWN - timeSince;
+            const h = Math.floor(remaining / 3600000);
+            const m = Math.floor((remaining % 3600000) / 60000);
+            const s = Math.floor((remaining % 60000) / 1000);
+            timerText.innerText = `Wait: ${h}h ${m}m ${s}s`;
+        }
+    }
+
+    setInterval(updateGiftTimer, 1000);
+
+    function claimGift() {
+        const now = Date.now();
+        if (now - userData.lastGiftTime >= GIFT_COOLDOWN) {
+            const visual = document.getElementById('gift-visual');
+            const timerText = document.getElementById('gift-timer');
+            
+            visual.classList.remove('shake');
+            visual.classList.add('open-anim');
+            timerText.style.opacity = "0"; // hide timer text temporarily
+            
+            setTimeout(() => {
+                const reward = Math.floor(Math.random() * 16) + 15;
+                userData.coins += reward;
+                userData.lastGiftTime = Date.now();
+                saveData();
+                
+                // Hide the gift visuals to make room for the pop-up text
+                visual.style.visibility = 'hidden';
+                
+                const resultText = document.getElementById('gift-result');
+                resultText.innerHTML = `+ ${reward} ${coinSvgTemplate}`;
+                resultText.classList.add('show-result');
+                
+                setTimeout(() => {
+                    visual.classList.remove('open-anim');
+                    visual.style.visibility = 'visible';
+                    resultText.classList.remove('show-result');
+                    timerText.style.opacity = "1";
+                    updateGiftTimer();
+                }, 2500); // Hang around for 2.5 seconds
+            }, 800); // Wait for the pop fade animation to finish
+        }
+    }
+
+    // --- Three.js Game Logic ---
+    let scene, camera, renderer;
+    let blocks = [];
+    let fallingBlocks = [];
+    let gameStarted = false;
+    let score = 0;
+    
+    const blockHeight = 1;
+    let currentSize = { x: 6, z: 6 };
+    let blockDir = 1;
+    let blockSpeed = 0.12;
+    let movingAxis = 'x';
+
+    function getOutlineColor(baseHex) {
+        switch(baseHex.toLowerCase()) {
+            case '#00ffff': return 0x0000aa; 
+            case '#ff00ff': return 0x800080; 
+            case '#ffff00': return 0xff8800; 
+            case '#00ff55': return 0xffffff; 
+            default: return 0xffffff;        
+        }
+    }
+
+    function init3D() {
+        scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x1b4d2e, 0.015);
+
+        const aspect = window.innerWidth / window.innerHeight;
+        const d = 12;
+        camera = new THREE.OrthographicCamera(-d * aspect, d * aspect, d, -d, 1, 1000);
+        camera.position.set(20, 20, 20);
+        camera.lookAt(0, 0, 0);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setClearColor(0x1b4d2e, 1); 
+        
+        document.getElementById('game-container').appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+        scene.add(ambientLight);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
+        dirLight.position.set(10, 20, 10);
+        scene.add(dirLight);
+
+        addBlock(0, 6, 6, 0, 0);
+
+        window.addEventListener('resize', onWindowResize, false);
+        document.getElementById('game-container').addEventListener('pointerdown', onAction);
+
+        animate();
+        saveData();
+        updateGiftTimer();
+    }
+
+    function generateMaterial(yOffset) {
+        const base = new THREE.Color(userData.currentColorHex);
+        const hsl = {};
+        base.getHSL(hsl);
+        const newColor = new THREE.Color().setHSL((hsl.h + yOffset * 0.005) % 1, hsl.s, Math.max(0.4, hsl.l));
+        
+        return new THREE.MeshLambertMaterial({ 
+            color: newColor, 
+            emissive: newColor,
+            emissiveIntensity: 0.3
+        });
+    }
+
+    function addBlock(y, width, depth, x, z) {
+        const geometry = new THREE.BoxGeometry(width, blockHeight, depth);
+        const material = generateMaterial(y);
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(x, y, z);
+        scene.add(mesh);
+        
+        const outlineColor = getOutlineColor(userData.currentColorHex);
+        const edges = new THREE.EdgesGeometry(geometry);
+        const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: outlineColor, transparent: true, opacity: 0.9 }));
+        mesh.add(line);
+
+        blocks.push(mesh);
+        return mesh;
+    }
+
+    function spawnNextBlock() {
+        const lastBlock = blocks[blocks.length - 1];
+        movingAxis = movingAxis === 'x' ? 'z' : 'x';
+        
+        let startX = lastBlock.position.x;
+        let startZ = lastBlock.position.z;
+        let y = lastBlock.position.y + blockHeight;
+
+        if (movingAxis === 'x') { startX = -18 * blockDir; } 
+        else { startZ = -18 * blockDir; }
+
+        addBlock(y, currentSize.x, currentSize.z, startX, startZ);
+    }
+
+    function triggerScorePulse() {
+        const scoreEl = document.getElementById('hud-score');
+        scoreEl.innerText = score;
+        scoreEl.classList.remove('score-pulse');
+        void scoreEl.offsetWidth; 
+        scoreEl.classList.add('score-pulse');
+        setTimeout(() => scoreEl.classList.remove('score-pulse'), 150);
+    }
+
+    function onAction(e) {
+        if (!gameStarted) return;
+        
+        const topBlock = blocks[blocks.length - 1];
+        const prevBlock = blocks[blocks.length - 2];
+
+        const axis = movingAxis;
+        const distance = topBlock.position[axis] - prevBlock.position[axis];
+        const direction = distance > 0 ? 1 : -1;
+        const overlap = currentSize[axis] - Math.abs(distance);
+
+        if (overlap > 0) {
+            if (overlap >= currentSize[axis] - 0.5) {
+                topBlock.position[axis] = prevBlock.position[axis];
+                userData.coins += 2; 
+                saveData();
+                currentSize.x = Math.min(6, currentSize.x + 0.1);
+                currentSize.z = Math.min(6, currentSize.z + 0.1);
+            } else {
+                const newSize = overlap;
+                const fallingSize = currentSize[axis] - overlap;
+                
+                currentSize[axis] = newSize;
+                const newPos = prevBlock.position[axis] + (distance / 2);
+                
+                scene.remove(topBlock);
+                blocks.pop();
+                
+                let newW = axis === 'x' ? newSize : currentSize.x;
+                let newD = axis === 'z' ? newSize : currentSize.z;
+                let newX = axis === 'x' ? newPos : topBlock.position.x;
+                let newZ = axis === 'z' ? newPos : topBlock.position.z;
+                
+                addBlock(topBlock.position.y, newW, newD, newX, newZ);
+
+                const fallX = axis === 'x' ? newPos + (overlap / 2 + fallingSize / 2) * direction : newX;
+                const fallZ = axis === 'z' ? newPos + (overlap / 2 + fallingSize / 2) * direction : newZ;
+                const fallW = axis === 'x' ? fallingSize : currentSize.x;
+                const fallD = axis === 'z' ? fallingSize : currentSize.z;
+                
+                const fallingGeom = new THREE.BoxGeometry(fallW, blockHeight, fallD);
+                const fallingMesh = new THREE.Mesh(fallingGeom, generateMaterial(topBlock.position.y));
+                fallingMesh.position.set(fallX, topBlock.position.y, fallZ);
+                
+                const outlineColor = getOutlineColor(userData.currentColorHex);
+                const fallingEdges = new THREE.EdgesGeometry(fallingGeom);
+                const fallingLine = new THREE.LineSegments(fallingEdges, new THREE.LineBasicMaterial({ color: outlineColor, transparent: true, opacity: 0.9 }));
+                fallingMesh.add(fallingLine);
+
+                scene.add(fallingMesh);
+                fallingBlocks.push(fallingMesh);
+            }
+
+            score++;
+            triggerScorePulse();
+            blockSpeed += 0.003; 
+            spawnNextBlock();
+        } else {
+            endGame();
+        }
+    }
+
+    function startGame() {
+        switchScreen('home-screen', null);
+        switchScreen(null, 'game-hud');
+        
+        if (blocks.length > 1) {
+            blocks.forEach(b => scene.remove(b));
+            fallingBlocks.forEach(b => scene.remove(b));
+            blocks = [];
+            fallingBlocks = [];
+            currentSize = { x: 6, z: 6 };
+            blockSpeed = 0.15;
+            score = 0;
+            document.getElementById('hud-score').innerText = score;
+            camera.position.set(20, 20, 20);
+            addBlock(0, 6, 6, 0, 0);
+        }
+
+        spawnNextBlock();
+        gameStarted = true;
+    }
+
+    function resetGame() {
+        switchScreen('game-over-screen', null);
+        setTimeout(startGame, 400);
+    }
+
+    function endGame() {
+        gameStarted = false;
+        const topBlock = blocks.pop();
+        fallingBlocks.push(topBlock);
+
+        if (score > userData.highScore) {
+            userData.highScore = score;
+            saveData();
+        }
+
+        setTimeout(() => {
+            switchScreen('game-hud', null);
+            switchScreen(null, 'game-over-screen');
+            document.getElementById('final-score').innerText = score;
+        }, 1200);
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+
+        if (gameStarted && blocks.length > 1) {
+            const topBlock = blocks[blocks.length - 1];
+            topBlock.position[movingAxis] += blockSpeed * blockDir;
+
+            if (Math.abs(topBlock.position[movingAxis]) > 18) {
+                blockDir *= -1;
+            }
+
+            const targetCamY = topBlock.position.y + 20;
+            if (camera.position.y < targetCamY) {
+                camera.position.y += (targetCamY - camera.position.y) * 0.08;
+            }
+        }
+
+        for (let i = fallingBlocks.length - 1; i >= 0; i--) {
+            let b = fallingBlocks[i];
+            b.position.y -= 0.4;
+            b.rotation.x += 0.08;
+            b.rotation.z += 0.08;
+            if (b.position.y < camera.position.y - 40) {
+                scene.remove(b);
+                fallingBlocks.splice(i, 1);
+            }
+        }
+
+        renderer.render(scene, camera);
+    }
+
+    function onWindowResize() {
+        const aspect = window.innerWidth / window.innerHeight;
+        const d = 12;
+        camera.left = -d * aspect;
+        camera.right = d * aspect;
+        camera.top = d;
+        camera.bottom = -d;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    window.onload = init3D;
+
+</script>
+</body>
+</html>
